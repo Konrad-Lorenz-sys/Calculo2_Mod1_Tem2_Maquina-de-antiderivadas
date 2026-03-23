@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Simulador – Antiderivadas I</title>
+  <style>
+    :root{
+      --bg:#020617;
+      --panel:#07111f;
+      --card:#0b1220;
+      --card-2:#0f172a;
+      --accent:#22c55e;
+      --accent-soft:#4ade80;
+      --cyan:#38bdf8;
+      --amber:#fbbf24;
+      --danger:#f87171;
+      --border:#1f2937;
+      --text:#e5e7eb;
+      --muted:#9ca3af;
+      --mono:"JetBrains Mono","Fira Code",Consolas,monospace;
+      --radius:14px;
+      --shadow:0 18px 40px rgba(15,23,42,.70);
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{min-height:100%}
+    body{
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background:radial-gradient(circle at top,#1e293b 0,#020617 58%);
+      color:var(--text);
+      line-height:1.45;
+    }
+    #konrad-rail{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      background:
+        linear-gradient(120deg,rgba(34,197,94,.08),transparent 55%),
+        radial-gradient(circle at 12% 20%,rgba(52,211,153,.18),transparent 60%),
+        radial-gradient(circle at 90% 80%,rgba(56,189,248,.1),transparent 65%);
+      opacity:.9;
+      z-index:-1;
+    }
+    .container{max-width:1320px;margin:0 auto;padding:20px 16px 40px}
+    header{
+      display:flex;align-items:center;gap:14px;margin-bottom:18px;
+      padding:14px 16px;border:1px solid rgba(148,163,184,.25);
+      background:linear-gradient(135deg,rgba(2,6,23,.86),rgba(11,18,32,.96));
+      border-radius:18px;box-shadow:var(--shadow)
+    }
+    header img{height:56px;width:auto;border-radius:10px;background:#fff;padding:4px 6px}
+    header h1{font-size:1.15rem;font-weight:700}
+    header p{font-size:.88rem;color:var(--muted)}
+    .tag{
+      display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;
+      background:rgba(34,197,94,.12);color:var(--accent-soft);font-size:.74rem;
+      font-weight:600;margin-top:4px
+    }
+    .intro-grid,.main-grid,.bottom-grid{display:grid;gap:16px}
+    .intro-grid{grid-template-columns:1.1fr .9fr;margin-bottom:16px}
+    .main-grid{grid-template-columns:370px minmax(0,1fr);margin-bottom:16px}
+    .bottom-grid{grid-template-columns:1fr 1fr}
+    @media(max-width:1080px){
+      .intro-grid,.main-grid,.bottom-grid{grid-template-columns:1fr}
+    }
+    .card{
+      background:linear-gradient(135deg,var(--card),var(--card-2));
+      border:1px solid rgba(148,163,184,.28);
+      border-radius:var(--radius);
+      padding:16px;box-shadow:var(--shadow)
+    }
+    h2{font-size:1rem;margin-bottom:8px}
+    h3{font-size:.92rem;margin-bottom:8px}
+    .muted{color:var(--muted)}
+    .small{font-size:.78rem}
+    .tiny{font-size:.72rem}
+    .mono{font-family:var(--mono)}
+    .equation{
+      font-family:var(--mono);background:#020617;border:1px solid rgba(148,163,184,.20);
+      border-radius:12px;padding:10px 12px;margin-top:8px;word-break:break-word
+    }
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .row > *{flex:1 1 0}
+    label{display:block;font-size:.76rem;color:var(--muted);margin-bottom:4px}
+    input[type="text"],input[type="number"],select,textarea{
+      width:100%;padding:9px 10px;border-radius:10px;border:1px solid rgba(148,163,184,.45);
+      background:#020617;color:var(--text);font-size:.88rem
+    }
+    input:focus,select:focus,textarea:focus{outline:1px solid var(--accent-soft);border-color:var(--accent-soft)}
+    input[type="range"]{width:100%}
+    .range-line{display:flex;justify-content:space-between;gap:10px;align-items:center}
+    .range-val{font-size:.82rem;color:var(--accent-soft);font-weight:700;font-family:var(--mono)}
+    button{
+      border:none;border-radius:999px;padding:8px 14px;font-size:.84rem;cursor:pointer;
+      display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap
+    }
+    .primary{background:linear-gradient(135deg,var(--accent),var(--accent-soft));color:#022c22;font-weight:700}
+    .ghost{background:transparent;border:1px solid rgba(148,163,184,.55);color:var(--text)}
+    .soft{background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.35);color:#bae6fd}
+    .warn{background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.35);color:#fde68a}
+    .danger{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.35);color:#fecaca}
+    .tab-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+    .tab-btn{
+      padding:6px 12px;border-radius:999px;border:1px solid rgba(148,163,184,.55);
+      background:transparent;color:var(--muted);cursor:pointer;font-size:.78rem
+    }
+    .tab-btn.active{background:rgba(34,197,94,.12);border-color:var(--accent-soft);color:var(--accent-soft)}
+    .panel{display:none}
+    .panel.active{display:block}
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+    @media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr));}}
+    .stat{
+      background:#020617;border:1px solid rgba(148,163,184,.18);border-radius:12px;padding:10px 12px
+    }
+    .stat .label{font-size:.72rem;color:var(--muted);margin-bottom:4px}
+    .stat .value{font-family:var(--mono);font-size:.92rem;color:var(--text);font-weight:700}
+    canvas{
+      width:100%;background:#020617;border:1px solid rgba(148,163,184,.16);
+      border-radius:14px;display:block
+    }
+    .legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:.77rem;color:var(--muted)}
+    .legend span{display:inline-flex;align-items:center;gap:6px}
+    .dot{width:10px;height:10px;border-radius:50%}
+    .feedback{
+      min-height:44px;border-radius:12px;padding:10px 12px;margin-top:10px;
+      border:1px solid rgba(148,163,184,.18);background:#020617;font-size:.86rem
+    }
+    .feedback.ok{border-color:rgba(74,222,128,.35);background:rgba(34,197,94,.08);color:#dcfce7}
+    .feedback.warn{border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.08);color:#fef3c7}
+    .feedback.bad{border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.08);color:#fee2e2}
+    .option-list{display:grid;gap:8px;margin-top:10px}
+    .option{
+      display:flex;gap:10px;align-items:flex-start;padding:10px 12px;background:#020617;border-radius:12px;
+      border:1px solid rgba(148,163,184,.18)
+    }
+    .option input{margin-top:2px}
+    .hint-list{display:grid;gap:8px;margin-top:10px}
+    .hint-pill{
+      background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.28);
+      color:#dbeafe;border-radius:999px;padding:6px 10px;font-size:.76rem;display:inline-flex;width:max-content
+    }
+    .formula-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    @media(max-width:760px){.formula-grid{grid-template-columns:1fr}}
+    .formula-card{background:#020617;border:1px solid rgba(148,163,184,.18);border-radius:12px;padding:10px}
+    .footer-note{margin-top:12px;color:var(--muted);font-size:.74rem}
+    .challenge-box{
+      background:linear-gradient(135deg,rgba(56,189,248,.08),rgba(34,197,94,.08));
+      border:1px solid rgba(148,163,184,.22);border-radius:14px;padding:12px
+    }
+    .success-border{border-left:4px solid var(--accent-soft);padding-left:10px}
+    .question-line{font-size:.92rem;font-weight:600;margin-bottom:6px}
+    .kbd{font-family:var(--mono);font-size:.78rem;padding:2px 6px;border-radius:6px;background:#111827;border:1px solid #374151}
+    ul.clean{padding-left:18px}
+    ul.clean li{margin-bottom:6px}
+    .inline-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+    .inline-pills button{padding:6px 10px;font-size:.76rem}
+    .divider{height:1px;background:linear-gradient(90deg,transparent,rgba(148,163,184,.3),transparent);margin:14px 0}
+  </style>
+</head>
+<body>
+  <div id="konrad-rail" aria-hidden="true"></div>
+
+  <div class="container">
+    <header>
+      <img src="https://www.konradlorenz.edu.co/wp-content/themes/andreco/images/logo-konrad.png" alt="Logo Konrad Lorenz">
+      <div>
+        <h1>Simulador – Antiderivadas I</h1>
+        <p>Cálculo II · Recurso interactivo para reconocer, construir y verificar antiderivadas.</p>
+        <span class="tag">Línea institucional · Matemáticas y modelación</span>
+      </div>
+    </header>
+
+    <section class="intro-grid">
+      <article class="card">
+        <h2>Propósito del simulador</h2>
+        <p class="small muted">Este recurso ayuda a comprender que integrar indefinidamente es buscar una función <span class="mono">F(x)</span> cuya derivada devuelve la función original <span class="mono">f(x)</span>. Además, muestra que la respuesta general es una familia de funciones <span class="mono">F(x) + C</span>.</p>
+        <div class="equation">Si <span class="mono">F'(x) = f(x)</span>, entonces <span class="mono">∫ f(x) dx = F(x) + C</span>.</div>
+        <div class="hint-list">
+          <span class="hint-pill">Explora la familia con el control de <span class="mono">C</span></span>
+          <span class="hint-pill">Escribe una antiderivada y verifícala derivando</span>
+          <span class="hint-pill">Pasa de integral indefinida a definida en la pestaña correspondiente</span>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2>Objetivos de aprendizaje</h2>
+        <ul class="clean small muted">
+          <li>Reconocer que la antiderivada es el proceso inverso de la derivada.</li>
+          <li>Interpretar la constante <span class="mono">C</span> como desplazamiento vertical de una familia de soluciones.</li>
+          <li>Verificar una respuesta comparando <span class="mono">F'(x)</span> con <span class="mono">f(x)</span>.</li>
+          <li>Distinguir entre integral indefinida y una integral definida conocida.</li>
+        </ul>
+        <div class="footer-note success-border">Sugerencia didáctica: usa primero la pestaña <strong>Explora</strong>, luego <strong>Reconoce</strong>, después <strong>Verifica</strong> y por último <strong>Definida</strong>.</div>
+      </article>
+    </section>
+
+    <section class="main-grid">
+      <aside class="card">
+        <h2>Controles</h2>
+        <div style="margin-top:10px">
+          <label for="funcSelect">Selecciona una función base <span class="mono">f(x)</span></label>
+          <select id="funcSelect"></select>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="range-line">
+            <label for="cSlider">Constante de integración <span class="mono">C</span></label>
+            <span class="range-val" id="cValue">0.00</span>
+          </div>
+          <input type="range" id="cSlider" min="-8" max="8" step="0.25" value="0">
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <div>
+            <label for="aInput">Límite inferior <span class="mono">a</span></label>
+            <input type="number" id="aInput" value="0" step="0.5">
+          </div>
+          <div>
+            <label for="bInput">Límite superior <span class="mono">b</span></label>
+            <input type="number" id="bInput" value="2" step="0.5">
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <label for="userExpr">Escribe una antiderivada de <span class="mono">f(x)</span></label>
+          <input type="text" id="userExpr" placeholder="Ej.: x^2 + C, sin(x), exp(x), ln(abs(x)) + 4">
+        </div>
+
+        <div class="row" style="margin-top:12px">
+          <button class="primary" id="verifyBtn">Verificar</button>
+          <button class="ghost" id="hintBtn">Dar pista</button>
+          <button class="ghost" id="randomBtn">Ejemplo</button>
+        </div>
+
+        <div class="feedback" id="verifyFeedback">Escribe una posible antiderivada y pulsa <strong>Verificar</strong>.</div>
+
+        <div class="divider"></div>
+        <h3>Resumen actual</h3>
+        <div class="equation" id="givenEq">f(x) = 2x</div>
+        <div class="equation" id="familyEq">∫ f(x) dx = x^2 + C</div>
+        <div class="equation" id="definiteEq">∫[a,b] f(x) dx = F(b) - F(a)</div>
+
+        <div class="inline-pills">
+          <button class="soft" data-preset="0,1">a=0 · b=1</button>
+          <button class="soft" data-preset="0,2">a=0 · b=2</button>
+          <button class="soft" data-preset="-1,1">a=-1 · b=1</button>
+        </div>
+
+        <div class="divider"></div>
+        <h3>Fórmulas conocidas</h3>
+        <div class="formula-grid small mono muted">
+          <div class="formula-card">∫ x^n dx = x^(n+1)/(n+1) + C, n ≠ -1</div>
+          <div class="formula-card">∫ 1/x dx = ln|x| + C</div>
+          <div class="formula-card">∫ cos(x) dx = sin(x) + C</div>
+          <div class="formula-card">∫ sin(x) dx = -cos(x) + C</div>
+          <div class="formula-card">∫ e^x dx = e^x + C</div>
+          <div class="formula-card">Verificar siempre derivando</div>
+        </div>
+      </aside>
+
+      <section class="card">
+        <div class="tab-row">
+          <button class="tab-btn active" data-tab="explora">Explora</button>
+          <button class="tab-btn" data-tab="reconoce">Reconoce</button>
+          <button class="tab-btn" data-tab="verifica">Verifica</button>
+          <button class="tab-btn" data-tab="definida">Definida</button>
+          <button class="tab-btn" data-tab="retos">Retos</button>
+        </div>
+
+        <div class="panel active" id="panel-explora">
+          <h2>Explora la función y su familia de antiderivadas</h2>
+          <p class="small muted">Arriba se grafica la función dada <span class="mono">f(x)</span>. Abajo aparece una antiderivada representativa <span class="mono">F(x)+C</span>. Mueve el control de <span class="mono">C</span> y observa qué cambia y qué permanece.</p>
+          <canvas id="dualCanvas" width="860" height="460"></canvas>
+          <div class="legend">
+            <span><i class="dot" style="background:#38bdf8"></i>Función dada f(x)</span>
+            <span><i class="dot" style="background:#4ade80"></i>Familia F(x) + C</span>
+            <span><i class="dot" style="background:#fbbf24"></i>Ejes y referencias</span>
+          </div>
+          <div class="stats">
+            <div class="stat"><div class="label">f(x) actual</div><div class="value" id="statFx">2x</div></div>
+            <div class="stat"><div class="label">Antiderivada base</div><div class="value" id="statF">x^2</div></div>
+            <div class="stat"><div class="label">Constante C</div><div class="value" id="statC">0.00</div></div>
+            <div class="stat"><div class="label">Lectura clave</div><div class="value" id="statIdea">Mis derivadas coinciden</div></div>
+          </div>
+        </div>
+
+        <div class="panel" id="panel-reconoce">
+          <h2>Reconoce cuáles sí son antiderivadas</h2>
+          <p class="small muted">Selecciona todas las expresiones que, al derivarse, produzcan la función actual <span class="mono">f(x)</span>. Aquí puede haber más de una opción correcta.</p>
+          <div class="equation" id="recognizePrompt">Para f(x)=2x, ¿cuáles expresiones sí son antiderivadas?</div>
+          <div class="option-list" id="recognizeOptions"></div>
+          <div class="row" style="margin-top:10px">
+            <button class="primary" id="checkRecognizeBtn">Revisar selección</button>
+            <button class="ghost" id="newRecognizeBtn">Nuevo conjunto</button>
+          </div>
+          <div class="feedback" id="recognizeFeedback">Selecciona una o varias opciones y luego pulsa <strong>Revisar selección</strong>.</div>
+        </div>
+
+        <div class="panel" id="panel-verifica">
+          <h2>Verifica derivando</h2>
+          <p class="small muted">La respuesta correcta no se decide por intuición solamente. Se confirma comprobando que la derivada de tu propuesta coincide con la función dada.</p>
+          <div class="equation" id="userEq">Tu propuesta: —</div>
+          <div class="equation" id="derivEq">Aproximación de verificación: —</div>
+          <div class="stats">
+            <div class="stat"><div class="label">Puntos válidos</div><div class="value" id="validPts">0</div></div>
+            <div class="stat"><div class="label">Error máximo</div><div class="value" id="maxErr">—</div></div>
+            <div class="stat"><div class="label">Estado</div><div class="value" id="checkState">Pendiente</div></div>
+            <div class="stat"><div class="label">Pista conceptual</div><div class="value" id="checkHint">Derivar para comprobar</div></div>
+          </div>
+          <div class="footer-note">Se acepta cualquier antiderivada equivalente, siempre que su derivada numérica coincida con <span class="mono">f(x)</span> en puntos representativos del dominio.</div>
+        </div>
+
+        <div class="panel" id="panel-definida">
+          <h2>De la integral indefinida a la integral definida</h2>
+          <p class="small muted">Una integral indefinida entrega una familia de funciones. En cambio, una integral definida entrega un valor numérico calculado como <span class="mono">F(b)-F(a)</span>.</p>
+          <canvas id="areaCanvas" width="860" height="340"></canvas>
+          <div class="stats">
+            <div class="stat"><div class="label">a</div><div class="value" id="statA">0.00</div></div>
+            <div class="stat"><div class="label">b</div><div class="value" id="statB">2.00</div></div>
+            <div class="stat"><div class="label">F(b)-F(a)</div><div class="value" id="statIntegral">2.0000</div></div>
+            <div class="stat"><div class="label">Lectura</div><div class="value" id="statDefIdea">Valor acumulado</div></div>
+          </div>
+          <div class="equation" id="defExplain">∫_0^2 2x dx = [x^2]_0^2 = 4</div>
+        </div>
+
+        <div class="panel" id="panel-retos">
+          <h2>Retos rápidos</h2>
+          <div class="challenge-box">
+            <div class="question-line" id="challengeText">Cargando reto…</div>
+            <p class="small muted" id="challengeHelp">Responde y luego pulsa evaluar.</p>
+            <div id="challengeInputZone" style="margin-top:10px"></div>
+            <div class="row" style="margin-top:12px">
+              <button class="primary" id="checkChallengeBtn">Evaluar reto</button>
+              <button class="ghost" id="newChallengeBtn">Nuevo reto</button>
+            </div>
+            <div class="feedback" id="challengeFeedback">Aquí aparecerá la retroalimentación del reto.</div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section class="bottom-grid">
+      <article class="card">
+        <h2>Orientaciones para el estudiante</h2>
+        <ul class="clean small muted">
+          <li>Empieza con funciones sencillas como <span class="mono">2x</span> o <span class="mono">x^2</span>.</li>
+          <li>Mueve <span class="mono">C</span> y observa que la familia sube o baja, pero la derivada sigue apuntando a la misma función base.</li>
+          <li>Escribe una respuesta propia en el campo de verificación. Puedes usar notación como <span class="mono">x^2 + C</span>, <span class="mono">sin(x)</span>, <span class="mono">-cos(x)</span> o <span class="mono">ln(abs(x))</span>.</li>
+          <li>Usa la pestaña <strong>Definida</strong> para pasar de la familia de antiderivadas a un valor numérico.</li>
+        </ul>
+      </article>
+
+      <article class="card">
+        <h2>Orientaciones Generales</h2>
+        <ul class="clean small muted">
+          <li>Usa el simulador para responder la pregunta: <em>“¿Cuál función, al derivarse, me devuelve la que estoy viendo?”</em></li>
+          <li>Deténte en la constante <span class="mono">C</span> como idea de familia, no solo como símbolo mecánico.</li>
+          <li>Debes justificar por qué dos respuestas distintas pueden pertenecer a la misma integral indefinida.</li>
+          <li>Cierra con una comparación explícita entre <span class="mono">∫ f(x)dx</span> y <span class="mono">∫[a,b] f(x)dx</span>.</li>
+        </ul>
+        <div class="footer-note">Nota técnica: Necesita conexión si se quiere visualizar desde la web oficial.</div>
+      </article>
+    </section>
+  </div>
+
+  <script>
+    const cases = {
+      linear: {
+        id:'linear',
+        label:'f(x) = 2x',
+        fxText:'2x',
+        FText:'x^2 + C',
+        baseFText:'x^2',
+        f:x=>2*x,
+        F:x=>x*x,
+        domainSamples:[-2,-1,-0.5,0.5,1,2],
+        hint:'Busca una función cuya derivada sea una potencia de grado 1. ¿Qué pasa al derivar x^2?',
+        examples:['x^2 + C','x^2 + 5','x^2 - 3'],
+        recognize:()=>({
+          prompt:'Para f(x)=2x, selecciona todas las expresiones que sí son antiderivadas.',
+          options:[
+            {text:'x^2',ok:true},
+            {text:'x^2 + 5',ok:true},
+            {text:'2x^2',ok:false},
+            {text:'x + 2',ok:false}
+          ]
+        }),
+        definiteExamples:[{a:0,b:1},{a:0,b:2},{a:-1,b:1}],
+        challengeC:{x0:0,y0:4,answer:4}
+      },
+      quad: {
+        id:'quad',
+        label:'f(x) = x^2',
+        fxText:'x^2',
+        FText:'x^3/3 + C',
+        baseFText:'x^3/3',
+        f:x=>x*x,
+        F:x=>x*x*x/3,
+        domainSamples:[-2,-1,-0.5,0.5,1,2],
+        hint:'Aplica la regla de potencia: aumenta el exponente en 1 y divide por ese nuevo exponente.',
+        examples:['x^3/3 + C','(1/3)x^3','x^3/3 - 9'],
+        recognize:()=>({
+          prompt:'Para f(x)=x^2, selecciona todas las expresiones que sí son antiderivadas.',
+          options:[
+            {text:'x^3/3',ok:true},
+            {text:'x^3/3 + 7',ok:true},
+            {text:'x^3',ok:false},
+            {text:'2x^3/3',ok:false}
+          ]
+        }),
+        definiteExamples:[{a:0,b:1},{a:0,b:2},{a:-1,b:1}],
+        challengeC:{x0:0,y0:-2,answer:-2}
+      },
+      quartic: {
+        id:'quartic',
+        label:'f(x) = x^4',
+        fxText:'x^4',
+        FText:'x^5/5 + C',
+        baseFText:'x^5/5',
+        f:x=>Math.pow(x,4),
+        F:x=>Math.pow(x,5)/5,
+        domainSamples:[-2,-1,-0.5,0.5,1,2],
+        hint:'La antiderivada de x^4 no es x^5 solamente. Recuerda dividir por 5.',
+        examples:['x^5/5 + C','0.2x^5','x^5/5 - 1'],
+        recognize:()=>({
+          prompt:'Para f(x)=x^4, selecciona todas las expresiones que sí son antiderivadas.',
+          options:[
+            {text:'x^5/5',ok:true},
+            {text:'x^5/5 - 1',ok:true},
+            {text:'x^5',ok:false},
+            {text:'x^4/5',ok:false}
+          ]
+        }),
+        definiteExamples:[{a:0,b:1},{a:0,b:2},{a:-1,b:1}],
+        challengeC:{x0:1,y0:3,answer:2.8}
+      },
+      cos: {
+        id:'cos',
+        label:'f(x) = cos(x)',
+        fxText:'cos(x)',
+        FText:'sin(x) + C',
+        baseFText:'sin(x)',
+        f:x=>Math.cos(x),
+        F:x=>Math.sin(x),
+        domainSamples:[-2,-1,-0.5,0.5,1,2],
+        hint:'Piensa en una función cuya derivada sea cos(x).',
+        examples:['sin(x) + C','sin(x) - 4','sin(x)'],
+        recognize:()=>({
+          prompt:'Para f(x)=cos(x), selecciona todas las expresiones que sí son antiderivadas.',
+          options:[
+            {text:'sin(x)',ok:true},
+            {text:'sin(x) + 4',ok:true},
+            {text:'-sin(x)',ok:false},
+            {text:'cos(x)',ok:false}
+          ]
+        }),
+        definiteExamples:[{a:0,b:Math.PI/2},{a:0,b:Math.PI},{a:-Math.PI/2,b:Math.PI/2}],
+        challengeC:{x0:0,y0:3,answer:3}
+      },
+      sin: {
+        id:'sin',
+        label:'f(x) = sin(x)',
+        fxText:'sin(x)',
+        FText:'-cos(x) + C',
+        baseFText:'-cos(x)',
+        f:x=>Math.sin(x),
+        F:x=>-Math.cos(x),
+        domainSamples:[-2,-1,-0.5,0.5,1,2],
+        hint:'¿Qué función al derivarse produce sin(x)? Recuerda el signo.',
+        examples:['-cos(x) + C','-cos(x)','1 - cos(x)'],
+        recognize:()=>({
+          prompt:'Para f(x)=sin(x), selecciona todas las expresiones que sí son antiderivadas.',
+          options:[
+            {text:'-cos(x)',ok:true},
+            {text:'-cos(x) + 3',ok:true},
+            {text:'cos(x)',ok:false},
+            {text:'sin(x)',ok:false}
+          ]
+        }),
+        definiteExamples:[{a:0,b:Math.PI},{a:0,b:Math.PI/2},{a:-Math.PI/2,b:Math.PI/2}],
+        challengeC:{x0:0,y0:0,answer:1}
+      },
+      exp: {
+        id:'exp',
+        label:'f(x) = e^x',
+        fxText:'e^x',
+        FText:'e^x + C',
+        baseFText:'e^x',
+        f:x=>Math.exp(x),
+        F:x=>Math.exp(x),
+        domainSamples:[-2,-1,-0.5,0.5,1,2],
+        hint:'La función exponencial natural es especial: al derivarse se conserva.',
+        examples:['exp(x) + C','e^x + 2','exp(x) - 5'],
+        recognize:()=>({
+          prompt:'Para f(x)=e^x, selecciona todas las expresiones que sí son antiderivadas.',
+          options:[
+            {text:'exp(x)',ok:true},
+            {text:'e^x + 2',ok:true},
+            {text:'x·e^x',ok:false},
+            {text:'ln(x)',ok:false}
+          ]
+        }),
+        definiteExamples:[{a:0,b:1},{a:0,b:2},{a:-1,b:1}],
+        challengeC:{x0:0,y0:5,answer:4}
+      },
+      inv: {
+        id:'inv',
+        label:'f(x) = 1/x',
+        fxText:'1/x',
+        FText:'ln|x| + C',
+        baseFText:'ln(abs(x))',
+        f:x=>1/x,
+        F:x=>Math.log(Math.abs(x)),
+        domainSamples:[-3,-2,-1,-0.5,0.5,1,2,3],
+        hint:'Este es el caso especial de la regla de potencia. La antiderivada es logarítmica.',
+        examples:['ln(abs(x)) + C','ln(abs(x)) - 8','log(abs(x))'],
+        recognize:()=>({
+          prompt:'Para f(x)=1/x, selecciona todas las expresiones que sí son antiderivadas.',
+          options:[
+            {text:'ln(abs(x))',ok:true},
+            {text:'ln(abs(x)) + 3',ok:true},
+            {text:'1/x^2',ok:false},
+            {text:'x ln(x)',ok:false}
+          ]
+        }),
+        definiteExamples:[{a:1,b:2},{a:1,b:3},{a:0.5,b:2}],
+        challengeC:{x0:1,y0:2,answer:2}
+      }
+    };
+
+    const state = {
+      current:'linear',
+      C:0,
+      recognizeData:null,
+      challenge:null
+    };
+
+    const funcSelect = document.getElementById('funcSelect');
+    const cSlider = document.getElementById('cSlider');
+    const cValue = document.getElementById('cValue');
+    const aInput = document.getElementById('aInput');
+    const bInput = document.getElementById('bInput');
+    const userExpr = document.getElementById('userExpr');
+    const verifyBtn = document.getElementById('verifyBtn');
+    const hintBtn = document.getElementById('hintBtn');
+    const randomBtn = document.getElementById('randomBtn');
+    const verifyFeedback = document.getElementById('verifyFeedback');
+    const givenEq = document.getElementById('givenEq');
+    const familyEq = document.getElementById('familyEq');
+    const definiteEq = document.getElementById('definiteEq');
+    const dualCanvas = document.getElementById('dualCanvas');
+    const areaCanvas = document.getElementById('areaCanvas');
+    const statFx = document.getElementById('statFx');
+    const statF = document.getElementById('statF');
+    const statC = document.getElementById('statC');
+    const statIdea = document.getElementById('statIdea');
+    const statA = document.getElementById('statA');
+    const statB = document.getElementById('statB');
+    const statIntegral = document.getElementById('statIntegral');
+    const statDefIdea = document.getElementById('statDefIdea');
+    const defExplain = document.getElementById('defExplain');
+    const recognizePrompt = document.getElementById('recognizePrompt');
+    const recognizeOptions = document.getElementById('recognizeOptions');
+    const checkRecognizeBtn = document.getElementById('checkRecognizeBtn');
+    const newRecognizeBtn = document.getElementById('newRecognizeBtn');
+    const recognizeFeedback = document.getElementById('recognizeFeedback');
+    const userEq = document.getElementById('userEq');
+    const derivEq = document.getElementById('derivEq');
+    const validPts = document.getElementById('validPts');
+    const maxErr = document.getElementById('maxErr');
+    const checkState = document.getElementById('checkState');
+    const checkHint = document.getElementById('checkHint');
+    const challengeText = document.getElementById('challengeText');
+    const challengeHelp = document.getElementById('challengeHelp');
+    const challengeInputZone = document.getElementById('challengeInputZone');
+    const checkChallengeBtn = document.getElementById('checkChallengeBtn');
+    const newChallengeBtn = document.getElementById('newChallengeBtn');
+    const challengeFeedback = document.getElementById('challengeFeedback');
+
+    for (const key of Object.keys(cases)) {
+      const opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = cases[key].label;
+      funcSelect.appendChild(opt);
+    }
+
+    function fmt(n, d=2){
+      if (!Number.isFinite(n)) return '—';
+      const abs = Math.abs(n);
+      if ((abs >= 1000 || (abs > 0 && abs < 0.001))) return n.toExponential(2);
+      return Number(n).toFixed(d).replace(/\.00$/,'');
+    }
+
+    function currentCase(){ return cases[state.current]; }
+
+    function safeCaseSamples(cfg){ return cfg.domainSamples || [-2,-1,-0.5,0.5,1,2]; }
+
+    function sanitizeExpression(expr){
+      let s = (expr || '').trim().toLowerCase();
+      if (!s) throw new Error('Escribe una expresión.');
+      s = s.replace(/\s+/g,'');
+      s = s.replace(/[“”]/g,'"').replace(/[‘’]/g,"'");
+      s = s.replace(/\bc\b/g,'0');
+      s = s.replace(/\bln\(/g,'log(');
+      s = s.replace(/\|x\|/g,'abs(x)');
+      s = s.replace(/\bsen\(/g,'sin(');
+      s = s.replace(/\bπ\b/g,'pi');
+      s = s.replace(/\bpi\b/g,'Math.PI');
+      s = s.replace(/e\^x/g,'exp(x)');
+      s = s.replace(/e\^\(/g,'exp(');
+      s = s.replace(/(?<=\d)x/g,'*$&').replace(/(?<=\))x/g,'*x').replace(/x(?=\()/g,'x*').replace(/(?<=\d)\(/g,'*(').replace(/(?<=\))(?=\d)/g,'*');
+      s = s.replace(/(\d)(?=abs|sin|cos|tan|exp|log|sqrt)/g,'$1*');
+      const allowed = /^[0-9x+\-*/^().,_|a-zA-Z]*$/;
+      if (!allowed.test(s)) throw new Error('Usa solo x, números, operadores y funciones estándar.');
+      const replacements = {
+        'abs':'Math.abs',
+        'sin':'Math.sin',
+        'cos':'Math.cos',
+        'tan':'Math.tan',
+        'exp':'Math.exp',
+        'log':'Math.log',
+        'sqrt':'Math.sqrt'
+      };
+      for (const [k,v] of Object.entries(replacements)) {
+        const re = new RegExp('\\b'+k+'(?=\\()','g');
+        s = s.replace(re,v);
+      }
+      s = s.replace(/\^/g,'**');
+      return s;
+    }
+
+    function buildFunction(expr){
+      const safe = sanitizeExpression(expr);
+      return new Function('x', `return ${safe};`);
+    }
+
+    function verifyExpression(expr){
+      const cfg = currentCase();
+      const g = buildFunction(expr);
+      const samples = safeCaseSamples(cfg);
+      let valid = 0;
+      let maxError = 0;
+      const h = 1e-5;
+      for (const x of samples) {
+        const xm = x - h, xp = x + h;
+        let y1 = g(xm), y2 = g(xp), target = cfg.f(x);
+        if (![y1,y2,target].every(Number.isFinite)) continue;
+        const deriv = (y2 - y1) / (2*h);
+        if (!Number.isFinite(deriv)) continue;
+        const err = Math.abs(deriv - target);
+        maxError = Math.max(maxError, err);
+        valid += 1;
+      }
+      if (valid < Math.max(3, Math.floor(samples.length/2))) {
+        return {ok:false, valid, maxError:Infinity, reason:'La expresión no pudo evaluarse en suficientes puntos del dominio.'};
+      }
+      const tol = cfg.id === 'inv' ? 0.02 : 0.01;
+      return {ok:maxError < tol, valid, maxError, reason:maxError < tol ? 'Coincide con la función dada.' : 'La derivada de tu propuesta no coincide con f(x).'};
+    }
+
+    function drawAxes(ctx, x, y, w, h, xMin, xMax, yMin, yMax){
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148,163,184,.18)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x,y,w,h);
+      const x0 = x + ((0 - xMin)/(xMax - xMin))*w;
+      const y0 = y + h - ((0 - yMin)/(yMax - yMin))*h;
+      ctx.strokeStyle = 'rgba(251,191,36,.45)';
+      ctx.beginPath();
+      if (x0 >= x && x0 <= x+w){ ctx.moveTo(x0,y); ctx.lineTo(x0,y+h); }
+      if (y0 >= y && y0 <= y+h){ ctx.moveTo(x,y0); ctx.lineTo(x+w,y0); }
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(251,191,36,.80)';
+      ctx.font = '12px system-ui';
+      ctx.fillText('x', x+w-10, Math.min(y+h-6, Math.max(y+14, y0-6)));
+      ctx.fillText('y', Math.min(x+w-14, Math.max(x+6, x0+6)), y+14);
+      ctx.restore();
+    }
+
+    function evalRange(fn, xMin, xMax, samples=500){
+      let yMin = Infinity, yMax = -Infinity;
+      for (let i=0;i<=samples;i++){
+        const x = xMin + (xMax-xMin)*i/samples;
+        const y = fn(x);
+        if (Number.isFinite(y)) {
+          yMin = Math.min(yMin, y);
+          yMax = Math.max(yMax, y);
+        }
+      }
+      if (!Number.isFinite(yMin) || !Number.isFinite(yMax)) { yMin = -1; yMax = 1; }
+      if (Math.abs(yMax-yMin) < 1e-6){ yMin -= 1; yMax += 1; }
+      const pad = (yMax - yMin) * 0.15;
+      return {yMin:yMin-pad, yMax:yMax+pad};
+    }
+
+    function plotFunction(ctx, fn, xMin, xMax, yMin, yMax, frame, color){
+      const {x,y,w,h} = frame;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      let started = false;
+      for (let i=0;i<=600;i++){
+        const xv = xMin + (xMax-xMin)*i/600;
+        const yv = fn(xv);
+        if (!Number.isFinite(yv)) { started = false; continue; }
+        const px = x + ((xv-xMin)/(xMax-xMin))*w;
+        const py = y + h - ((yv-yMin)/(yMax-yMin))*h;
+        if (!started) { ctx.moveTo(px,py); started = true; }
+        else { ctx.lineTo(px,py); }
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawDualCanvas(){
+      const cfg = currentCase();
+      const ctx = dualCanvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = dualCanvas.getBoundingClientRect();
+      dualCanvas.width = Math.round(rect.width * dpr);
+      dualCanvas.height = Math.round(460 * dpr);
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      const W = rect.width, H = 460;
+      ctx.clearRect(0,0,W,H);
+      const pad = 18;
+      const innerW = W - pad*2;
+      const topFrame = {x:pad, y:18, w:innerW, h:180};
+      const botFrame = {x:pad, y:242, w:innerW, h:180};
+      const xMin = cfg.id === 'inv' ? -3 : -4;
+      const xMax = cfg.id === 'inv' ? 3 : 4;
+      const topRange = evalRange(cfg.f, xMin, xMax);
+      const botRange = evalRange(x=>cfg.F(x)+state.C, xMin, xMax);
+      drawAxes(ctx, topFrame.x, topFrame.y, topFrame.w, topFrame.h, xMin, xMax, topRange.yMin, topRange.yMax);
+      drawAxes(ctx, botFrame.x, botFrame.y, botFrame.w, botFrame.h, xMin, xMax, botRange.yMin, botRange.yMax);
+      plotFunction(ctx, cfg.f, xMin, xMax, topRange.yMin, topRange.yMax, topFrame, '#38bdf8');
+      plotFunction(ctx, x=>cfg.F(x)+state.C, xMin, xMax, botRange.yMin, botRange.yMax, botFrame, '#4ade80');
+      ctx.fillStyle = '#e5e7eb';
+      ctx.font = '600 13px system-ui';
+      ctx.fillText(`Función dada: f(x) = ${cfg.fxText}`, topFrame.x+8, topFrame.y+18);
+      ctx.fillText(`Familia: F(x) + C = ${cfg.baseFText} + ${fmt(state.C,2)}`, botFrame.x+8, botFrame.y+18);
+    }
+
+    function drawAreaCanvas(){
+      const cfg = currentCase();
+      const ctx = areaCanvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const rect = areaCanvas.getBoundingClientRect();
+      areaCanvas.width = Math.round(rect.width * dpr);
+      areaCanvas.height = Math.round(340 * dpr);
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      const W = rect.width, H = 340;
+      ctx.clearRect(0,0,W,H);
+      const frame = {x:18, y:20, w:W-36, h:280};
+      const a = Number(aInput.value), b = Number(bInput.value);
+      const xMin = Math.min(a,b) - 1.5;
+      const xMax = Math.max(a,b) + 1.5;
+      const range = evalRange(cfg.f, xMin, xMax);
+      drawAxes(ctx, frame.x, frame.y, frame.w, frame.h, xMin, xMax, range.yMin, range.yMax);
+
+      // shaded area
+      const xToPx = xv => frame.x + ((xv-xMin)/(xMax-xMin))*frame.w;
+      const yToPx = yv => frame.y + frame.h - ((yv-range.yMin)/(range.yMax-range.yMin))*frame.h;
+      const zeroY = yToPx(0);
+      const left = Math.min(a,b), right = Math.max(a,b);
+      ctx.save();
+      ctx.beginPath();
+      let started = false;
+      for (let i=0;i<=300;i++){
+        const xv = left + (right-left)*i/300;
+        const yv = cfg.f(xv);
+        if (!Number.isFinite(yv)) continue;
+        const px = xToPx(xv), py = yToPx(yv);
+        if (!started) { ctx.moveTo(px, zeroY); ctx.lineTo(px, py); started=true; }
+        else { ctx.lineTo(px, py); }
+      }
+      ctx.lineTo(xToPx(right), zeroY);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(56,189,248,.18)';
+      ctx.fill();
+      ctx.restore();
+      plotFunction(ctx, cfg.f, xMin, xMax, range.yMin, range.yMax, frame, '#38bdf8');
+      ctx.strokeStyle = 'rgba(74,222,128,.8)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(xToPx(a), frame.y); ctx.lineTo(xToPx(a), frame.y+frame.h);
+      ctx.moveTo(xToPx(b), frame.y); ctx.lineTo(xToPx(b), frame.y+frame.h);
+      ctx.stroke();
+      ctx.fillStyle = '#e5e7eb';
+      ctx.font = '600 13px system-ui';
+      ctx.fillText(`Área neta / valor acumulado entre a=${fmt(a,2)} y b=${fmt(b,2)}`, frame.x+8, frame.y+18);
+    }
+
+    function updateTextPanels(){
+      const cfg = currentCase();
+      givenEq.textContent = `f(x) = ${cfg.fxText}`;
+      familyEq.textContent = `∫ f(x) dx = ${cfg.FText}`;
+      const a = Number(aInput.value), b = Number(bInput.value);
+      const val = cfg.F(b) - cfg.F(a);
+      definiteEq.textContent = `∫[${fmt(a,2)}, ${fmt(b,2)}] ${cfg.fxText} dx = F(${fmt(b,2)}) - F(${fmt(a,2)})`;
+      statFx.textContent = cfg.fxText;
+      statF.textContent = cfg.baseFText;
+      statC.textContent = fmt(state.C,2);
+      statIdea.textContent = 'Misma derivada';
+      statA.textContent = fmt(a,2);
+      statB.textContent = fmt(b,2);
+      statIntegral.textContent = fmt(val,4);
+      statDefIdea.textContent = val >= 0 ? 'Acumulación positiva' : 'Acumulación neta negativa';
+      defExplain.textContent = `∫_${fmt(a,2)}^${fmt(b,2)} ${cfg.fxText} dx = [${cfg.baseFText}]_${fmt(a,2)}^${fmt(b,2)} = ${fmt(val,4)}`;
+      cValue.textContent = fmt(state.C,2);
+      document.getElementById('statC').textContent = fmt(state.C,2);
+    }
+
+    function buildRecognizePanel(){
+      state.recognizeData = currentCase().recognize();
+      recognizePrompt.textContent = state.recognizeData.prompt;
+      recognizeOptions.innerHTML = '';
+      state.recognizeData.options.forEach((opt, idx) => {
+        const box = document.createElement('label');
+        box.className = 'option';
+        box.innerHTML = `<input type="checkbox" data-idx="${idx}"><span class="mono">${opt.text}</span>`;
+        recognizeOptions.appendChild(box);
+      });
+      recognizeFeedback.className = 'feedback';
+      recognizeFeedback.innerHTML = 'Selecciona una o varias opciones y luego pulsa <strong>Revisar selección</strong>.';
+    }
+
+    function checkRecognize(){
+      const checks = [...recognizeOptions.querySelectorAll('input[type="checkbox"]')];
+      const selected = checks.filter(c=>c.checked).map(c=>Number(c.dataset.idx));
+      if (!selected.length){
+        recognizeFeedback.className = 'feedback warn';
+        recognizeFeedback.textContent = 'Debes seleccionar al menos una opción.';
+        return;
+      }
+      const correct = state.recognizeData.options.map((o,i)=>o.ok?i:null).filter(v=>v!==null);
+      const same = selected.length === correct.length && selected.every(v=>correct.includes(v));
+      if (same){
+        recognizeFeedback.className = 'feedback ok';
+        recognizeFeedback.textContent = 'Correcto. Todas tus selecciones sí pertenecen a la familia de antiderivadas.';
+      } else {
+        recognizeFeedback.className = 'feedback bad';
+        const correctTexts = correct.map(i=>state.recognizeData.options[i].text).join(' · ');
+        recognizeFeedback.textContent = `Ajusta la selección. Las respuestas correctas eran: ${correctTexts}.`;
+      }
+    }
+
+    function setVerifyFeedback(cls, html){
+      verifyFeedback.className = 'feedback ' + cls;
+      verifyFeedback.innerHTML = html;
+    }
+
+    function verifyUserExpression(){
+      const expr = userExpr.value.trim();
+      if (!expr){
+        setVerifyFeedback('warn','Escribe una expresión antes de verificar.');
+        return;
+      }
+      userEq.textContent = `Tu propuesta: ${expr}`;
+      try {
+        const result = verifyExpression(expr);
+        validPts.textContent = String(result.valid);
+        maxErr.textContent = Number.isFinite(result.maxError) ? fmt(result.maxError,6) : '—';
+        derivEq.textContent = `Comprobación numérica: F'(x) ≈ f(x) en ${result.valid} puntos válidos`;
+        checkHint.textContent = currentCase().hint;
+        if (result.ok){
+          setVerifyFeedback('ok','Bien. La derivada numérica de tu propuesta coincide con la función dada dentro de la tolerancia esperada.');
+          checkState.textContent = 'Correcta';
+        } else {
+          setVerifyFeedback('bad', result.reason + ' Revisa signo, coeficiente o forma funcional.');
+          checkState.textContent = 'Revisar';
+        }
+      } catch (err){
+        validPts.textContent = '0';
+        maxErr.textContent = '—';
+        derivEq.textContent = 'Comprobación numérica: no se pudo evaluar la expresión';
+        checkState.textContent = 'Error';
+        checkHint.textContent = 'Usa notación como x^2, sin(x), exp(x), ln(abs(x)).';
+        setVerifyFeedback('bad', `No pude interpretar esa entrada. ${err.message}`);
+      }
+    }
+
+    function randomExample(){
+      const cfg = currentCase();
+      const ex = cfg.examples[Math.floor(Math.random()*cfg.examples.length)];
+      userExpr.value = ex;
+    }
+
+    function showHint(){
+      setVerifyFeedback('warn', currentCase().hint);
+    }
+
+    function generateChallenge(){
+      const cfg = currentCase();
+      const type = ['text','constant','definite'][Math.floor(Math.random()*3)];
+      state.challenge = { type };
+      challengeFeedback.className = 'feedback';
+      challengeFeedback.textContent = 'Aquí aparecerá la retroalimentación del reto.';
+      if (type === 'text'){
+        challengeText.textContent = `Reto: escribe una antiderivada válida para f(x) = ${cfg.fxText}.`;
+        challengeHelp.textContent = 'Puedes usar C o dejar una constante numérica. Luego se comprobará derivando.';
+        challengeInputZone.innerHTML = '<input type="text" id="challengeTextInput" placeholder="Escribe aquí tu antiderivada">';
+      }
+      if (type === 'constant'){
+        const {x0,y0,answer} = cfg.challengeC;
+        state.challenge.answer = answer;
+        state.challenge.x0 = x0;
+        state.challenge.y0 = y0;
+        challengeText.textContent = `Reto: encuentra el valor de C para que F(${fmt(x0,2)}) + C = ${fmt(y0,2)}.`;
+        challengeHelp.textContent = `Recuerda que la antiderivada base actual es ${cfg.baseFText}.`;
+        challengeInputZone.innerHTML = '<input type="number" id="challengeNumInput" step="0.1" placeholder="Valor de C">';
+      }
+      if (type === 'definite'){
+        const pair = cfg.definiteExamples[Math.floor(Math.random()*cfg.definiteExamples.length)];
+        state.challenge.a = pair.a;
+        state.challenge.b = pair.b;
+        state.challenge.answer = cfg.F(pair.b) - cfg.F(pair.a);
+        challengeText.textContent = `Reto: calcula ∫_${fmt(pair.a,2)}^${fmt(pair.b,2)} ${cfg.fxText} dx.`;
+        challengeHelp.textContent = 'Usa la antiderivada conocida y evalúa F(b)-F(a).';
+        challengeInputZone.innerHTML = '<input type="number" id="challengeNumInput" step="0.01" placeholder="Resultado numérico">';
+      }
+    }
+
+    function checkChallenge(){
+      const cfg = currentCase();
+      if (!state.challenge) return;
+      if (state.challenge.type === 'text'){
+        const inp = document.getElementById('challengeTextInput');
+        const expr = inp.value.trim();
+        if (!expr){
+          challengeFeedback.className = 'feedback warn';
+          challengeFeedback.textContent = 'Escribe una respuesta antes de evaluar.';
+          return;
+        }
+        try {
+          const result = verifyExpression(expr);
+          if (result.ok){
+            challengeFeedback.className = 'feedback ok';
+            challengeFeedback.textContent = 'Reto superado. Tu antiderivada es válida.';
+          } else {
+            challengeFeedback.className = 'feedback bad';
+            challengeFeedback.textContent = 'Todavía no. Verifica signo, exponente o coeficiente.';
+          }
+        } catch (err) {
+          challengeFeedback.className = 'feedback bad';
+          challengeFeedback.textContent = 'No pude interpretar esa expresión. Usa x, operadores y funciones estándar.';
+        }
+      }
+      if (state.challenge.type === 'constant'){
+        const inp = document.getElementById('challengeNumInput');
+        const value = Number(inp.value);
+        if (!Number.isFinite(value)){
+          challengeFeedback.className = 'feedback warn';
+          challengeFeedback.textContent = 'Escribe un valor numérico para C.';
+          return;
+        }
+        if (Math.abs(value - state.challenge.answer) < 0.05){
+          challengeFeedback.className = 'feedback ok';
+          challengeFeedback.textContent = `Correcto. Como F(${fmt(state.challenge.x0,2)}) = ${fmt(cfg.F(state.challenge.x0),2)}, entonces C = ${fmt(state.challenge.answer,2)}.`;
+        } else {
+          challengeFeedback.className = 'feedback bad';
+          challengeFeedback.textContent = `Aún no. Recuerda que C = y0 - F(x0).`;
+        }
+      }
+      if (state.challenge.type === 'definite'){
+        const inp = document.getElementById('challengeNumInput');
+        const value = Number(inp.value);
+        if (!Number.isFinite(value)){
+          challengeFeedback.className = 'feedback warn';
+          challengeFeedback.textContent = 'Escribe un resultado numérico.';
+          return;
+        }
+        if (Math.abs(value - state.challenge.answer) < 0.05){
+          challengeFeedback.className = 'feedback ok';
+          challengeFeedback.textContent = `Muy bien. El valor correcto es ${fmt(state.challenge.answer,4)}.`;
+        } else {
+          challengeFeedback.className = 'feedback bad';
+          challengeFeedback.textContent = `Revisa la evaluación de F(b)-F(a). El resultado esperado es ${fmt(state.challenge.answer,4)}.`;
+        }
+      }
+    }
+
+    function updateAll(){
+      updateTextPanels();
+      drawDualCanvas();
+      drawAreaCanvas();
+      buildRecognizePanel();
+      generateChallenge();
+      validPts.textContent = '0';
+      maxErr.textContent = '—';
+      checkState.textContent = 'Pendiente';
+      checkHint.textContent = 'Derivar para comprobar';
+      userEq.textContent = 'Tu propuesta: —';
+      derivEq.textContent = 'Aproximación de verificación: —';
+      setVerifyFeedback('', 'Escribe una posible antiderivada y pulsa <strong>Verificar</strong>.');
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'explora') drawDualCanvas();
+        if (btn.dataset.tab === 'definida') drawAreaCanvas();
+      });
+    });
+
+    funcSelect.addEventListener('change', () => { state.current = funcSelect.value; updateAll(); });
+    cSlider.addEventListener('input', () => { state.C = Number(cSlider.value); updateTextPanels(); drawDualCanvas(); });
+    [aInput,bInput].forEach(el => el.addEventListener('input', () => { updateTextPanels(); drawAreaCanvas(); }));
+    verifyBtn.addEventListener('click', verifyUserExpression);
+    hintBtn.addEventListener('click', showHint);
+    randomBtn.addEventListener('click', randomExample);
+    checkRecognizeBtn.addEventListener('click', checkRecognize);
+    newRecognizeBtn.addEventListener('click', buildRecognizePanel);
+    checkChallengeBtn.addEventListener('click', checkChallenge);
+    newChallengeBtn.addEventListener('click', generateChallenge);
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [a,b] = btn.dataset.preset.split(',').map(Number);
+        aInput.value = a; bInput.value = b; updateTextPanels(); drawAreaCanvas();
+      });
+    });
+
+    window.addEventListener('resize', () => { drawDualCanvas(); drawAreaCanvas(); });
+
+    funcSelect.value = state.current;
+    updateAll();
+  </script>
+</body>
+</html>
